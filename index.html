@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+
+<!-- iPhone Optimierung -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Valentin 💖">
+<meta name="theme-color" content="#0f172a">
+
+<!-- App Icon (wird automatisch rund auf iOS) -->
+<link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/833/833472.png">
+
+<title>Valentin 💖</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#0f172a;
+  --card:rgba(30,41,59,.9);
+  --accent:#f43f5e;
+}
+
+*{
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+}
+
+body{
+  margin:0;
+  height:100svh;
+  background:radial-gradient(circle at top,#1e293b,var(--bg));
+  font-family:'Fredoka',sans-serif;
+  color:white;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding-top:env(safe-area-inset-top);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+
+.app{
+  width:100%;
+  max-width:430px;
+  height:100%;
+  max-height:850px;
+  background:var(--card);
+  border-radius:34px;
+  padding:18px;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  animation:fadeIn .6s ease;
+}
+
+@keyframes fadeIn{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1}
+}
+
+.media{
+  height:230px;
+  border-radius:26px;
+  overflow:hidden;
+  background:#020617;
+}
+
+.media img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+h1{
+  font-size:22px;
+  text-align:center;
+  min-height:72px;
+  background:linear-gradient(90deg,#ff7eb3,#ff758c);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+
+.buttons{
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+
+button{
+  padding:18px;
+  font-size:18px;
+  border-radius:24px;
+  border:none;
+  font-family:inherit;
+  font-weight:600;
+}
+
+#yes{
+  background:linear-gradient(45deg,#f43f5e,#fb7185);
+  color:white;
+  opacity:.4;
+  transform:scale(.92);
+}
+
+#no{
+  background:#334155;
+  color:#cbd5f5;
+}
+
+.loader{
+  height:8px;
+  background:#334155;
+  border-radius:10px;
+  overflow:hidden;
+  display:none;
+}
+
+.loader div{
+  height:100%;
+  width:0%;
+  background:var(--accent);
+}
+
+#snake{
+  display:none;
+  text-align:center;
+}
+
+canvas{
+  background:#020617;
+  border-radius:20px;
+  margin-top:8px;
+}
+
+.arrows{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin-top:14px;
+}
+
+.key{
+  background:#334155;
+  color:white;
+  padding:16px;
+  border-radius:18px;
+  font-size:20px;
+}
+
+.final{
+  font-size:50px;
+  text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app" id="app">
+  <div>
+    <div class="media">
+      <img id="gif" src="https://media.giphy.com/media/c76IJLufpNwSULPk2m/giphy.gif">
+    </div>
+
+    <h1 id="text">Julia, willst du mein Valentin sein? ❤️</h1>
+
+    <div class="loader" id="loader"><div></div></div>
+
+    <div id="snake">
+      <p>Äpfel: <span id="score">0</span>/3</p>
+      <canvas id="canvas" width="220" height="220"></canvas>
+      <div class="arrows">
+        <div></div><button class="key" onclick="dir(0,-1)">⬆️</button><div></div>
+        <button class="key" onclick="dir(-1,0)">⬅️</button>
+        <button class="key" onclick="dir(0,1)">⬇️</button>
+        <button class="key" onclick="dir(1,0)">➡️</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="buttons" id="buttons">
+    <button id="yes">JA! 😍</button>
+    <button id="no">Niemals 😢</button>
+  </div>
+</div>
+
+<script>
+const scenes=[
+ {t:"Ich hab gesehen, dass du auf NEIN wolltest 👀",g:"https://media.giphy.com/media/vO8F4fYK3BM7m/giphy.gif",b:"Ups 😇"},
+ {t:"Herzscan läuft… 💓",g:"https://media.giphy.com/media/TPl5N4CiF99jc63BS0/giphy.gif",l:1},
+ {t:"Ergebnis: 100 % süß 😌",g:"https://media.giphy.com/media/l3q2K5jinAlChoCLS/giphy.gif",b:"Okay 😂"},
+ {t:"Beweis es im Snake. 3 Äpfel 🍎",s:1},
+ {t:"Letzte Frage… GANZ sicher?",g:"https://media.giphy.com/media/qUIm5wu6LAAog/giphy.gif",b:"JA VERDAMMT ❤️"}
+];
+
+let i=0,noClicks=0;
+const yes=document.getElementById("yes");
+const no=document.getElementById("no");
+const text=document.getElementById("text");
+const gif=document.getElementById("gif");
+const loader=document.getElementById("loader");
+const buttons=document.getElementById("buttons");
+const snake=document.getElementById("snake");
+
+no.onclick=()=>{
+ noClicks++;
+ no.style.position="fixed";
+ no.style.left=Math.random()*65+"%";
+ no.style.top=Math.random()*65+"%";
+ if(noClicks>=3){
+   yes.style.opacity=1;
+   yes.style.transform="scale(1)";
+ }
+};
+
+yes.onclick=()=>{
+ if(noClicks<3)return;
+ next();
+};
+
+function next(){
+ if(i>=scenes.length)return finale();
+ const s=scenes[i];
+ text.innerHTML=s.t;
+ if(s.g)gif.src=s.g;
+ if(s.b)yes.innerHTML=s.b;
+
+ if(s.l){
+  loader.style.display="block";
+  let p=0;
+  const bar=loader.firstElementChild;
+  const iv=setInterval(()=>{
+    p++;bar.style.width=p+"%";
+    if(p>=100){
+      clearInterval(iv);
+      loader.style.display="none";
+      i++;next();
+    }
+  },20);
+  return;
+ }
+
+ if(s.s){
+  buttons.style.display="none";
+  snake.style.display="block";
+  startSnake();
+  return;
+ }
+ i++;
+}
+
+function finale(){
+ document.getElementById("app").innerHTML=`
+ <img src="https://media.giphy.com/media/KztT2c4u8mYYUiMKdJ/giphy.gif" style="width:100%;border-radius:26px">
+ <h1 style="background:none;color:#ff7eb3">GEWONNEN ❤️</h1>
+ <p style="text-align:center">Ich freu mich riesig auf Samstag mit dir!</p>
+ <div class="final">🥂🍕✨</div>`;
+}
+
+/* Snake */
+const c=document.getElementById("canvas"),ctx=c.getContext("2d");
+let snakeArr,apple,d,score,loop;
+
+function startSnake(){
+ snakeArr=[{x:10,y:10}];
+ apple={x:5,y:5};
+ d={x:0,y:0};
+ score=0;
+ document.getElementById("score").innerText=0;
+
+ loop=setInterval(()=>{
+  const h={x:snakeArr[0].x+d.x,y:snakeArr[0].y+d.y};
+  if(h.x<0||h.x>21||h.y<0||h.y>21)return;
+  snakeArr.unshift(h);
+  if(h.x===apple.x&&h.y===apple.y){
+    score++;
+    document.getElementById("score").innerText=score;
+    apple={x:Math.random()*22|0,y:Math.random()*22|0};
+    if(score>=3){
+      clearInterval(loop);
+      snake.style.display="none";
+      buttons.style.display="flex";
+      i++;next();
+    }
+  }else snakeArr.pop();
+
+  ctx.clearRect(0,0,220,220);
+  ctx.fillStyle="#f43f5e";
+  ctx.fillRect(apple.x*10,apple.y*10,8,8);
+  ctx.fillStyle="#22d3ee";
+  snakeArr.forEach(p=>ctx.fillRect(p.x*10,p.y*10,8,8));
+ },120);
+}
+
+function dir(x,y){
+ if(d.x!==-x||d.y!==-y)d={x,y};
+}
+</script>
+
+</body>
+</html>
